@@ -65,7 +65,7 @@
   --color-series-4: var(--series-4);
 }
 
-/* 판정 색(tone). good/bad/accent 어휘는 CLAUDE.md가 정본이고, accent는 shadcn이 --color-accent를
+/* 판정 색(tone). good/bad/accent 어휘는 docs/conventions.md가 정본이고, accent는 shadcn이 --color-accent를
    호버 배경에 이미 쓰고 있어 토큰 이름만 warn으로 갈랐다. -surface는 배경·테두리용 고정 채도,
    나머지는 본문 글자용이라 명도가 모드마다 다르다. 같은 값의 hex 사본이 src/hooks/use-chart.ts의
    CHART_TONE에 있다(차트 캔버스는 CSS 변수를 못 읽는다). 토큰을 바꾸면 함께 고친다.

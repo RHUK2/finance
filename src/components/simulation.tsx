@@ -212,7 +212,7 @@ export function ControlSlider({
   format: (v: number) => string;
   /**
    * 지금 조건에서 이 슬라이더가 결과를 바꾸지 못할 때 켠다. 숨기지 않는 이유는
-   * 다른 조건에서는 살아난다는 사실이 설명의 일부이기 때문이다(CLAUDE.md 「시뮬레이션 공용
+   * 다른 조건에서는 살아난다는 사실이 설명의 일부이기 때문이다(docs/conventions.md 「시뮬레이션 공용
    * 프리미티브」의 "지금 조건에서 결과를 못 바꾸는 컨트롤").
    */
   disabled?: boolean;
@@ -788,7 +788,7 @@ export function CascadeStage({
 
       <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>{metrics}</div>
 
-      {/* 결론 한 줄은 다른 판정 배너와 같은 StatusBanner로 그린다(CLAUDE.md 「고르는 기준」). */}
+      {/* 결론 한 줄은 다른 판정 배너와 같은 StatusBanner로 그린다(docs/conventions.md 「고르는 기준」). */}
       {outcome && <StatusBanner tone={outcome.tone}>{outcome.text}</StatusBanner>}
     </>
   );

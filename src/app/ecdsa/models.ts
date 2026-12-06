@@ -1,5 +1,5 @@
 // ECDSA 페이지의 계산 모델. 이 페이지에서만 쓰므로 src/lib이 아니라 여기 둔다
-// (CLAUDE.md "설명 페이지의 모델 배치").
+// (docs/conventions.md "설명 페이지의 모델 배치").
 //
 // ⚠️ 이 파일은 저장소의 다른 암호 관련 모듈과 성격이 다르다. bip-concept·
 // script-concept·block-concept은 실제 연산을 흉내만 낸 그럴듯한 가짜 값을 만들지만,
