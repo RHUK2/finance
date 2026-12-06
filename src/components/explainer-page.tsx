@@ -4,7 +4,7 @@ import { MobileNavDrawer } from '@/components/mobile-nav-drawer';
 import { PageMain } from '@/components/page-main';
 
 // 설명형 페이지의 껍데기. 사이트에는 성격이 다른 두 부류가 있고 껍데기 규약도
-// 갈리는데(AGENTS.md "페이지 두 갈래"), 이 컴포넌트를 쓰면 설명형, MobileNavDrawer와
+// 갈리는데(docs/conventions.md "페이지 두 갈래"), 이 컴포넌트를 쓰면 설명형, MobileNavDrawer와
 // PageMain을 직접 쓰면 데이터 대시보드다. 대시보드는 다섯뿐이고 h1도 폭 제한도 없다.
 //
 // 페이지 이름은 여기에 적지 않는다. 데스크탑 사이드바와 모바일 하단 바가 경로로
