@@ -66,7 +66,7 @@ export function PaymentChannel() {
         {/*
           채널을 닫아도 컨트롤을 숨기지 않고 disabled로 둔다. 닫힌 뒤 오프체인 송금이
           불가능해진다는 것이 이 탭의 논지인데, 컨트롤이 사라져 버리면 무엇이 막혔는지
-          대비가 남지 않는다(CLAUDE.md 「지금 조건에서 결과를 못 바꾸는 컨트롤」). 잔액이
+          대비가 남지 않는다(AGENTS.md 「지금 조건에서 결과를 못 바꾸는 컨트롤」). 잔액이
           모자랄 때 송금 버튼을 막는 것도 같은 이유다.
         */}
         <div className='grid grid-cols-2 items-end gap-3'>

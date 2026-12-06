@@ -1,7 +1,7 @@
 import { formatEokFromMan, formatWon } from '@/lib/utils';
 
 // 가치론 페이지의 순수 계산 모델. 한 페이지에서만 쓰이므로 src/lib이 아니라 여기 둔다
-// (CLAUDE.md "설명 페이지의 모델 배치").
+// (AGENTS.md "설명 페이지의 모델 배치").
 //
 // 여기 나오는 금액은 전부 지불의사다. 한계효용을 화폐로 잰 값이며, 만족 자체를
 // 재는 단위는 이 프로젝트에 없다. GLOSSARY.md의 한계효용·지불의사 항목 참조.
