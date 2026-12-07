@@ -24,7 +24,7 @@ vercel --prod     # Vercel 프로덕션 배포
 | 대상                  | 정본                         | 규칙                                                               |
 | --------------------- | ---------------------------- | ------------------------------------------------------------------ |
 | 로컬 파일 (환경·설정) | `link-worktree-files.sh`     | 기준 체크아웃의 실체 하나를 심볼릭 링크로 공유한다                 |
-| dev 서버 포트         | `scripts/worktree-ports.mjs` | `3000 + 슬롯`. 기준 체크아웃이 0번, 워크트리는 이름 해시로 1번부터 |
+| dev 서버 포트         | `scripts/worktree-ports.mjs` | `3500 + 슬롯`. 기준 체크아웃이 0번, 워크트리는 이름 해시로 1번부터 |
 
 새 워크트리를 만들면 그 안에서 한 번 실행한다. 링크 대상은 `link-worktree-files.sh`의 `ITEMS`가 정본이다.
 
@@ -35,13 +35,15 @@ pnpm install
 bash link-worktree-files.sh
 ```
 
-사본이 기준과 내용이 다르면 건드리지 않고 경고만 한다. 합친 뒤 `--force`로 다시 실행한다. 이미 다른 곳을 가리키는 링크도 경고하고 건너뛴다(`--force`로 바꾼다). 브랜치마다 값이 달라야 하는 항목이 생기면 그 링크만 풀고 실제 파일로 되돌린다.
+사본이 기준과 내용이 다르면 건드리지 않고 경고만 한다. 합친 뒤 `--force`로 다시 실행한다. 깨진 링크나 내용이 같은 다른 링크는 기본 모드에서도 교체한다. 내용이 다른 링크는 `--force`로 바꾼다. 기준과 다른 실체에 닿는 부모 경로가 링크이면 `--force`에서도 보존하고 종료 코드 2를 반환한다. 기준에 없는 실제 항목도 보존하고 2를 반환한다. 브랜치마다 값이 달라야 하는 항목이 생기면 그 링크만 풀고 실제 파일로 되돌린다.
 
-슬롯 장부는 기준 체크아웃의 `.worktree-ports.json`에 있다(gitignore). 사라진 워크트리의 항목은 읽을 때마다 회수된다. 한 번만 다른 포트로 띄우려면 `FINANCE_PORT_SLOT=<0~9>`.
+Vercel은 `.vercel/project.json`만 공유하며 `.vercel/output`은 워크트리별로 둔다. 기존 `.vercel` 디렉터리 링크는 같은 실체로 판정해 자동 이전하지 않는다. 이전하려면 해당 워크트리에서 `.vercel`이 링크인지 확인한 뒤 `unlink .vercel`로 링크만 제거하고 `bash link-worktree-files.sh`를 다시 실행한다.
+
+슬롯 장부는 기준 체크아웃의 `.worktree-ports.json`에 있다(gitignore). 사라진 워크트리의 항목은 읽을 때마다 회수된다. 한 번만 다른 포트로 띄우려면 `FINANCE_PORT_SLOT=<0~8>` (9번 3509는 test 예약).
 
 ## 환경변수
 
-배포 환경의 값은 Vercel 프로젝트(`rhuk2s-projects/finance`)의 Production 환경에만 둔다. Preview·Development에는 두지 않는다. 로컬 값은 기준 체크아웃의 `.env.development.local` 하나가 갖고(워크트리의 것은 그 링크, 위 `ITEMS`), 각 제공처 콘솔(Upstash·FRED·ECOS)에서 복사해 손으로 적는다. Next는 이 파일을 `next dev`에서만 읽고, 그때 다른 환경 파일보다 먼저 읽는다. 둘을 자동으로 맞추지 않는다. Vercel의 값이 전부 Sensitive라 되읽을 수 없어서 `vercel env pull`이 자리표시자만 내려주기 때문이다. 그래서 `vercel env pull`을 돌리지 않는다. `.vercel` 링크 정보는 워크트리끼리 공유하므로(위 `ITEMS`) 워크트리마다 다시 `vercel link`를 하지 않는다.
+배포 환경의 값은 Vercel 프로젝트(`rhuk2s-projects/finance`)의 Production 환경에만 둔다. Preview·Development에는 두지 않는다. 로컬 값은 기준 체크아웃의 `.env.development.local` 하나가 갖고(워크트리의 것은 그 링크, 위 `ITEMS`), 각 제공처 콘솔(Upstash·FRED·ECOS)에서 복사해 손으로 적는다. Next는 이 파일을 `next dev`에서만 읽고, 그때 다른 환경 파일보다 먼저 읽는다. 둘을 자동으로 맞추지 않는다. Vercel의 값이 전부 Sensitive라 되읽을 수 없어서 `vercel env pull`이 자리표시자만 내려주기 때문이다. 그래서 `vercel env pull`을 돌리지 않는다. `.vercel/project.json` 링크 정보는 워크트리끼리 공유하므로(위 `ITEMS`) 워크트리마다 다시 `vercel link`를 하지 않는다.
 
 읽는 값은 넷이다. Upstash는 Vercel 통합이 심어 주는 `KV_*` 이름으로 오고, `Redis.fromEnv()`가 `UPSTASH_REDIS_REST_URL` 다음 순위로 `KV_REST_API_URL`을 보기 때문에 그대로 동작한다(`src/lib/cache.ts`).
 

@@ -25,21 +25,30 @@
 #   워크트리마다 dev 서버 주소가 달라야 하므로 scripts/worktree-ports.mjs가 슬롯으로
 #   나눠 준다. 환경 파일 하나를 공유해도 포트는 겹치지 않는다.
 
+# 종료 코드: 0 처리 완료, 1 사용법·기준·실행 위치 오류, 2 diverged·missing 항목 보존.
+# 부모 링크는 --force여도 보존한다. 파일 내용은 출력하지 않는다.
 set -euo pipefail
+
+force=0
+case "$#:${1:-}" in
+  0:) ;;
+  1:--force) force=1 ;;
+  *) echo "사용법: bash link-worktree-files.sh [--force]" >&2; exit 1 ;;
+esac
 
 # 접두어 "worktree "(9자)만 떼어 경로 전체를 보존한다. $2로 뽑으면 공백에서 잘려 이웃 디렉터리를
 # 기준으로 삼을 수 있다. scripts/worktree-ports.mjs의 baseCheckout과 같은 규칙.
-BASE="${WORKTREE_LINK_BASE:-$(git worktree list --porcelain | awk '/^worktree /{print substr($0, 10); exit}')}"
+if ! BASE="${WORKTREE_LINK_BASE:-$(git worktree list --porcelain | awk '/^worktree /{print substr($0, 10); exit}')}"; then
+  echo "기준 체크아웃을 찾지 못했다. git 워크트리 안에서 실행하거나 WORKTREE_LINK_BASE로 지정한다." >&2
+  exit 1
+fi
 
 ITEMS=(
   .claude/settings.local.json
   .scratch
-  .vercel
+  .vercel/project.json
   .env.development.local
 )
-
-force=0
-[ "${1:-}" = "--force" ] && force=1
 
 here="$(pwd -P)"
 
@@ -63,6 +72,7 @@ linked=0
 skipped=0
 missing=0
 diverged=()
+missing_items=()
 
 for f in "${ITEMS[@]}"; do
   src="$base/$f"
@@ -72,6 +82,11 @@ for f in "${ITEMS[@]}"; do
   if [ ! -e "$src" ]; then
     printf '  %-30s 기준에 없음\n' "$f"
     missing=$((missing + 1))
+    if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+      printf "  %-30s 워크트리에만 있는 실제 항목. 보존\n" "$f"
+      missing_items+=("$f")
+      skipped=$((skipped + 1))
+    fi
     continue
   fi
 
@@ -79,37 +94,27 @@ for f in "${ITEMS[@]}"; do
   # 그렇지 않으면 rm이 부모 링크를 따라 기준 파일 자체를 지운다.
   if [ "$dst" -ef "$src" ]; then
     printf '  %-30s 이미 링크 (같은 실체)\n' "$f"
+    skipped=$((skipped + 1))
     continue
   fi
 
   parent="$(dirname "$dst")"
-  if [ "$force" -eq 0 ] && [ -d "$parent" ]; then
-    physical_parent="$(cd "$parent" && pwd -P)"
-    if [ "$physical_parent" != "$parent" ]; then
-      case "$physical_parent" in
-        "$base"|"$base/"*) ;;
-        *)
-          printf '  %-30s 부모 디렉터리가 기준 밖을 가리키는 링크(%s). 건너뜀 (확인 뒤 --force)\n' "$f" "$physical_parent"
-          diverged+=("$f")
-          skipped=$((skipped + 1))
-          continue
-          ;;
-      esac
-    fi
-  fi
-
-  if [ -L "$dst" ]; then
-    # 다른 곳을 가리키는 링크다. 일부러 둔 개인 설정일 수도, 옮겨진 기준을 가리키는 낡은 링크일 수도
-    # 있어 어느 쪽인지는 사람이 정한다. "이미 링크"로 넘기면 엉뚱한 실체를 쓰는 채로 성공처럼 끝난다.
-    if [ "$force" -eq 0 ]; then
-      printf '  %-30s 다른 곳을 가리키는 링크(%s). 건너뜀 (확인 뒤 --force)\n' "$f" "$(readlink "$dst")"
-      diverged+=("$f")
-      skipped=$((skipped + 1))
-      continue
-    fi
+  # 아직 없는 부모도 가장 가까운 기존 조상부터 확인한다. 링크를 따라 mkdir하지 않는다.
+  ancestor="$parent"
+  while [ ! -e "$ancestor" ] && [ ! -L "$ancestor" ]; do
+    ancestor="$(dirname "$ancestor")"
+  done
+  if ! physical_parent="$(cd "$ancestor" 2>/dev/null && pwd -P)" || [ "$physical_parent" != "$ancestor" ]; then
+    printf "  %-30s 부모 디렉터리가 링크이거나 실제 경로를 확인할 수 없음. 보존\n" "$f"
+    diverged+=("$f")
+    skipped=$((skipped + 1))
+    continue
   fi
 
   if [ -e "$dst" ] && ! diff -rq "$src" "$dst" >/dev/null 2>&1; then
+    if [ -L "$dst" ]; then
+      printf '  %-30s 다른 곳을 가리키는 링크(%s), 내용이 다름\n' "$f" "$(readlink "$dst")"
+    fi
     if [ "$force" -eq 0 ]; then
       printf '  %-30s 내용이 다름. 건너뜀 (합친 뒤 --force)\n' "$f"
       diverged+=("$f")
@@ -132,9 +137,20 @@ echo "링크 ${linked}개, 건너뜀 ${skipped}개, 기준에 없음 ${missing}�
 
 if [ ${#diverged[@]} -gt 0 ]; then
   echo
-  echo "다음 항목은 사본이 기준과 다르거나 링크가 다른 곳을 가리켜 그대로 두었다. 내용을 확인해 합친 뒤 --force로 다시 실행한다."
+  echo "다음 diverged 항목은 보존했다. 내용 차이는 합친 뒤 --force로 교체하고, 부모 링크는 먼저 직접 정리한다."
   for f in "${diverged[@]}"; do
     echo "  diff -ru \"$base/$f\" \"$here/$f\""
   done
-  exit 2
 fi
+
+if [ ${#missing_items[@]} -gt 0 ]; then
+  echo "기준에 없는 실제 항목을 보존했다. 기준을 준비한 뒤 다시 실행한다:"
+  printf "  %s\n" "${missing_items[@]}"
+fi
+
+# 다른 레포의 서브모듈 실패 배열도 출력 후 이 종료 판정에 더한다.
+status=0
+if [ ${#diverged[@]} -gt 0 ] || [ ${#missing_items[@]} -gt 0 ]; then
+  status=2
+fi
+exit "$status"
