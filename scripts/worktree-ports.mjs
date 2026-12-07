@@ -188,6 +188,7 @@ export function resolvePort(cwd = process.cwd()) {
 }
 
 function parseArgs(args) {
+  if (args[0] === '--') args = args.slice(1);
   let app = DEFAULT_APP;
   let portOnly = false;
 
@@ -226,4 +227,12 @@ function main() {
 }
 
 // 한글·공백 경로와 심볼릭 링크로 실행해도 같은 파일인지 실경로로 비교한다.
-if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) main();
+function isDirectRun() {
+  try {
+    return Boolean(process.argv[1]) && fileURLToPath(import.meta.url) === realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectRun()) main();

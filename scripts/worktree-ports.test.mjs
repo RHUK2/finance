@@ -88,6 +88,26 @@ test('CLI --port는 숫자만 출력하고 import는 무출력이다', (t) => {
   );
 });
 
+test('argv[1]이 존재하지 않는 경로여도 import는 예외 없이 무출력이다', (t) => {
+  const base = repo(t);
+  const missing = join(base, 'missing.mjs');
+  assert.equal(existsSync(missing), false);
+  const scriptUrl = new URL('./worktree-ports.mjs', import.meta.url).href;
+  const run = spawnSync(
+    'node',
+    [
+      '--input-type=module',
+      '-e',
+      `process.argv[1] = ${JSON.stringify(missing)}; await import(${JSON.stringify(scriptUrl)});`,
+    ],
+    { cwd: base, encoding: 'utf8' },
+  );
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout, '');
+  assert.equal(run.stderr, '');
+  assert.equal(existsSync(join(base, '.worktree-ports.json')), false);
+});
+
 for (const changedTable of [false, true]) {
   for (const override of [undefined, '3']) {
     test(`CLI와 resolvePort는 같은 기본 앱 포트를 쓴다: 표 변경 ${changedTable}, override ${override}`, async (t) => {
@@ -111,7 +131,12 @@ for (const changedTable of [false, true]) {
       const expectedPort = changedTable ? BASE_PORT + 20 + slot * 2 : BASE_PORT + slot;
       assert.equal(result.port, expectedPort);
       assert.equal(result.pinned, override !== undefined);
-      for (const args of [['--port'], ['--app', changedTable ? 'legacy' : 'main', '--port']]) {
+      for (const args of [
+        ['--port'],
+        ['--app', changedTable ? 'legacy' : 'main', '--port'],
+        ['--', '--port'],
+        ['--', '--app', changedTable ? 'legacy' : 'main', '--port'],
+      ]) {
         const out = execFileSync('node', [script, ...args], { cwd: base, encoding: 'utf8' });
         assert.equal(out, String(result.port));
       }
@@ -119,7 +144,16 @@ for (const changedTable of [false, true]) {
   }
 }
 
-for (const args of [['--prot'], ['--app', 'admin'], ['--app'], ['--app', '--port'], ['--app', 'toString']]) {
+for (const args of [
+  ['--prot'],
+  ['--app', 'admin'],
+  ['--app'],
+  ['--app', '--port'],
+  ['--app', 'toString'],
+  ['--', 'admin'],
+  ['--port', '--'],
+  ['--', '--', '--port'],
+]) {
   test(`CLI는 잘못된 인자를 사용법과 exit 1로 거부한다: ${args.join(' ')}`, (t) => {
     env(t, SLOT_ENV, undefined);
     const base = repo(t);
